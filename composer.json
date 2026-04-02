@@ -1,0 +1,42 @@
+{
+    "name": "mortimer333/ray-tracing",
+    "description": "Some late afternoon exercises",
+    "type": "project",
+    "require": {
+        "phpstan/phpstan": "2.2.x-dev",
+        "friendsofphp/php-cs-fixer": "dev-master"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\": "src/",
+            "Tests\\": "tests/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Micha\u0142 Dzierzbicki"
+        }
+    ],
+    "minimum-stability": "dev",
+    "require-dev": {
+        "codeception/codeception": "^5.3@dev",
+        "codeception/mockery-module": "dev-master",
+        "codeception/module-asserts": "dev-master",
+        "codeception/stub": "^4.3",
+        "codeception/verify": "dev-master",
+        "codeception/module-phpbrowser": "*",
+        "phpmd/phpmd": "3.x-dev"
+    },
+    "config": {
+        "platform": {
+            "php": "8.5.0"
+        },
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}
