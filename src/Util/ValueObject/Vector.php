@@ -11,6 +11,6 @@ final class Vector extends PlainDescriptorAbstract
 {
     public function __construct(float $x, float $y, float $z)
     {
-        parent::__construct($x, $y, $z, DescriptorTypeEnum::Vector);
+        parent::__construct($x, $y, $z, DescriptorTypeEnum::Vector->value);
     }
 }

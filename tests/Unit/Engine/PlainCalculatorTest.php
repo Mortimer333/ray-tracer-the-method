@@ -56,10 +56,10 @@ class PlainCalculatorTest extends \Codeception\Test\Unit
     }
 
     public function testAddingTwoPointResultsInException(): void {
-        $vector1 = new Point(-1,-2,-3);
-        $point = new Point(3,2,1);
+        $point1 = new Point(-1,-2,-3);
+        $point2 = new Point(3,2,1);
         $this->expectException(\InvalidArgumentException::class);
-        $this->calc->add($vector1, $point);
+        $this->calc->add($point1, $point2);
     }
 
     #[Examples(new Point(-1,-2,-3), new Point(3,2,1), -4, -4, -4, Vector::class)]
@@ -150,7 +150,7 @@ class PlainCalculatorTest extends \Codeception\Test\Unit
     #[Examples(new Vector(1, 2, 3), 14, true)]
     #[Examples(new Vector(-1, -2, -3), 14, true)]
     public function testMagnitudeIsProperlyCalculated(
-        PlainDescriptorAbstract $a,
+        Vector $a,
         float $expected,
         bool $sqrtExpected = false,
     ): void {
@@ -163,7 +163,7 @@ class PlainCalculatorTest extends \Codeception\Test\Unit
     #[Examples(new Vector(4, 0, 0), 1, 0, 0)]
     #[Examples(new Vector(1, 2, 3), 0.26726, 0.53452, 0.80178)]
     public function testNormalizationIsProperlyCalculated(
-        PlainDescriptorAbstract $a,
+        Vector $a,
         float $x,
         float $y,
         float $z,
@@ -180,8 +180,8 @@ class PlainCalculatorTest extends \Codeception\Test\Unit
     #[Examples(new Vector(0, 0, 0), new Vector(1, 1, 1), 0)]
     #[Examples(new Vector(1, 1, 1), new Vector(1, 1, 1), 3)]
     public function testScalarProductIsProperlyCalculated(
-        PlainDescriptorAbstract $a,
-        PlainDescriptorAbstract $b,
+        Vector $a,
+        Vector $b,
         float $product,
     ): void {
         $this->assertEquals($this->calc->scalar($a, $b), $product);
@@ -190,8 +190,8 @@ class PlainCalculatorTest extends \Codeception\Test\Unit
     #[Examples(new Vector(1, 2, 3), new Vector(2, 3, 4), -1, 2, -1)]
     #[Examples(new Vector(3, 4, 6), new Vector(1, 3, 5), 2, -9, 5)]
     public function testCrossProductIsProperlyCalculated(
-        PlainDescriptorAbstract $a,
-        PlainDescriptorAbstract $b,
+        Vector $a,
+        Vector $b,
         float $x,
         float $y,
         float $z,

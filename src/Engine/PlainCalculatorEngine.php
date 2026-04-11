@@ -18,7 +18,7 @@ final class PlainCalculatorEngine
     public const NEGATE = self::BY_X_AXIS | self::BY_Y_AXIS | self::BY_Z_AXIS;
 
     public function equal(PlainDescriptorAbstract $a, PlainDescriptorAbstract $b): bool {
-        return $a->w === $b->w
+        return $this->areEqual($a->w, $b->w)
             && $this->areEqual($a->x, $b->x)
             && $this->areEqual($a->y, $b->y)
             && $this->areEqual($a->z, $b->z)
@@ -30,8 +30,8 @@ final class PlainCalculatorEngine
         PlainDescriptorAbstract $descriptor2,
     ): PlainDescriptorAbstract {
         if (
-            $descriptor1->w === DescriptorTypeEnum::Point
-            && $descriptor2->w === DescriptorTypeEnum::Point
+            $descriptor1->w == DescriptorTypeEnum::Point->value
+            && $descriptor2->w == DescriptorTypeEnum::Point->value
         ) {
             throw new \InvalidArgumentException("Cannot add two points!");
         }
@@ -46,7 +46,7 @@ final class PlainCalculatorEngine
             // and don't allow to create anything bigger than it. I'm keeping this static and hard coded
             // to keep it quick (otherwise each time we add something, we would have to iterate over all cases
             // and find the biggest).
-            min(DescriptorTypeEnum::Color->value, $descriptor1->w->value + $descriptor2->w->value),
+            min(DescriptorTypeEnum::Color->value, $descriptor1->w + $descriptor2->w),
             $descriptor1->x + $descriptor2->x,
             $descriptor1->y + $descriptor2->y,
             $descriptor1->z + $descriptor2->z,
@@ -58,7 +58,7 @@ final class PlainCalculatorEngine
         PlainDescriptorAbstract $descriptor2,
     ): PlainDescriptorAbstract {
         // I really hate how this started working because we allowed to use Color...
-        $w = $descriptor1->w->value;
+        $w = $descriptor1->w;
         if ($descriptor1 instanceof Point && $descriptor2 instanceof Point) {
             $w = DescriptorTypeEnum::Vector->value;
         } else if ($descriptor1 instanceof Point || $descriptor2 instanceof Point) {
@@ -94,7 +94,7 @@ final class PlainCalculatorEngine
     public function multiply(PlainDescriptorAbstract $descriptor, float $factor): PlainDescriptorAbstract
     {
         return $this->descriptorFactoryMethod(
-            $descriptor->w->value,
+            $descriptor->w,
             $descriptor->x * $factor,
             $descriptor->y * $factor,
             $descriptor->z * $factor,
@@ -108,7 +108,7 @@ final class PlainCalculatorEngine
         }
 
         return $this->descriptorFactoryMethod(
-            $descriptor->w->value,
+            $descriptor->w,
             $descriptor->x / $factor,
             $descriptor->y / $factor,
             $descriptor->z / $factor,
@@ -152,9 +152,9 @@ final class PlainCalculatorEngine
         return abs($a - $b) < PHP_FLOAT_EPSILON * 100; // A working approximation
     }
 
-    private function descriptorFactoryMethod(int $w, float $x, float $y, float $z): PlainDescriptorAbstract
+    private function descriptorFactoryMethod(float $w, float $x, float $y, float $z): PlainDescriptorAbstract
     {
-        return match (DescriptorTypeEnum::from($w)) {
+        return match (DescriptorTypeEnum::from((int) $w)) {
             DescriptorTypeEnum::Vector => new Vector($x, $y, $z),
             DescriptorTypeEnum::Point => new Point($x, $y, $z),
             DescriptorTypeEnum::Color => new Color($x, $y, $z),

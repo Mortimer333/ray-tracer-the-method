@@ -11,7 +11,7 @@ final class Color extends PlainDescriptorAbstract
 {
     public function __construct(float $r, float $g, float $b)
     {
-        parent::__construct($r, $g, $b, DescriptorTypeEnum::Color);
+        parent::__construct($r, $g, $b, DescriptorTypeEnum::Color->value);
     }
 
     public function getR(): float

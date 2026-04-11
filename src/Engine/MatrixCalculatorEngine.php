@@ -8,6 +8,7 @@ use App\Util\Contract\PlainDescriptorAbstract;
 use App\Util\Enum\DescriptorTypeEnum;
 use App\Util\ValueObject\Matrix;
 use App\Util\ValueObject\Point;
+use App\Util\ValueObject\Tuple;
 use App\Util\ValueObject\Vector;
 
 final class MatrixCalculatorEngine
@@ -69,7 +70,7 @@ final class MatrixCalculatorEngine
     /**
      * Well this seems like something that will backfire? WTF is this even...
      */
-    public function multiplyByPlainDescriptor(
+    public function multiplyPlainDescriptor(
         Matrix $matrix,
         PlainDescriptorAbstract $descriptor,
     ): PlainDescriptorAbstract {
@@ -89,9 +90,9 @@ final class MatrixCalculatorEngine
             0,
             0,
         ];
-        foreach ($matrix->grid as $aRow) {
+        foreach ($matrix->grid as $i => $aRow) {
             for ($k=0; $k < count($descRow); $k++) {
-                $row[$k] += $aRow[$k] * $descRow[$k];
+                $row[$i] += $aRow[$k] * $descRow[$k];
             }
         }
 
@@ -189,11 +190,12 @@ final class MatrixCalculatorEngine
         }, $transposed->grid));
     }
 
-    private function descriptorFactoryMethod(float $x, float $y, float $z, int $w): PlainDescriptorAbstract
+    private function descriptorFactoryMethod(float $x, float $y, float $z, float $w): PlainDescriptorAbstract
     {
-        return match (DescriptorTypeEnum::from(min($w, DescriptorTypeEnum::Point->value))) {
+        return match (DescriptorTypeEnum::tryFrom((int) min($w, DescriptorTypeEnum::Point->value))) {
             DescriptorTypeEnum::Vector => new Vector($x, $y, $z),
-            default => new Point($x, $y, $z),
+            DescriptorTypeEnum::Point => new Point($x, $y, $z),
+            default => new Tuple($x, $y, $z, $w),
         };
     }
 }

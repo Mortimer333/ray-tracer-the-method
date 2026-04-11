@@ -8,7 +8,9 @@ use App\Engine\MatrixCalculatorEngine;
 use App\Engine\PlainCalculatorEngine;
 use App\Util\Contract\PlainDescriptorAbstract;
 use App\Util\ValueObject\Matrix;
+use App\Util\ValueObject\MatrixTranslation;
 use App\Util\ValueObject\Point;
+use App\Util\ValueObject\Vector;
 use Codeception\Attribute\Depends;
 use Codeception\Attribute\Examples;
 use Tests\Support\UnitTester;
@@ -18,7 +20,8 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
     protected UnitTester $tester;
 
     protected function setUp(): void {
-        $this->engine = new MatrixCalculatorEngine(new PlainCalculatorEngine());
+        $this->calc = new PlainCalculatorEngine();
+        $this->engine = new MatrixCalculatorEngine($this->calc);
     }
 
     #[Examples([[1, 1], [2, 2]], true, "Happy path")]
@@ -139,13 +142,7 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
         [2, 4, 4, 2],
         [8, 6, 4, 1],
         [0, 0, 0, 1],
-    ]), Point::class, 11, 24, 33)]
-    #[Examples(new Point(1, 2, 3), new Matrix([
-        [1, 2, 3, 4],
-        [2, 4, 4, 2],
-        [8, 6, 4, 1],
-        [0, 0, 0, 1],
-    ]), Point::class, 11, 24, 33)]
+    ]), Point::class, 18, 24, 33)]
     #[Examples(new Point(1, 2, 3), new Matrix(MatrixCalculatorEngine::IDENTITY_MATRIX), Point::class, 1, 2, 3)]
     public function testPlainDescriptorsAreProperlyMultiplied(
         PlainDescriptorAbstract $descriptor,
@@ -155,7 +152,7 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
         float $expY,
         float $expZ,
     ): void {
-        $newDesc = $this->engine->multiplyByPlainDescriptor($matrix, $descriptor);
+        $newDesc = $this->engine->multiplyPlainDescriptor($matrix, $descriptor);
         $this->assertInstanceOf($expected, $newDesc);
         $this->assertEquals($newDesc->x, $expX);
         $this->assertEquals($newDesc->y, $expY);
@@ -494,5 +491,36 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
         $inverseB = $this->engine->inverse($b);
         $revertedA = $this->engine->multiply($c, $inverseB);
         $this->assertTrue($this->engine->equal($a, $revertedA));
+    }
+
+    public function testMultiplyingPointByMatrixTranslationWorksProperly(): void
+    {
+        $translation = new MatrixTranslation(5, -3, 2);
+        $point = new Point(-3, 4, 5);
+        $result = $this->engine->multiplyPlainDescriptor($translation, $point);
+        $this->assertTrue($this->calc->equal(
+            new Point(2, 1, 7),
+            $result,
+        ));
+    }
+
+    public function testMultiplyingPointByInverseOfMatrixTranslationWorksProperly(): void
+    {
+        $translation = $this->engine->inverse(new MatrixTranslation(5, -3, 2));
+        $point = new Point(-3, 4, 5);
+        $this->assertTrue($this->calc->equal(
+            new Point(-8, 7, 3),
+            $this->engine->multiplyPlainDescriptor($translation, $point),
+        ));
+    }
+
+    public function testMultiplyingVectorByMatrixTranslationDoesntChangeTheVector(): void
+    {
+        $translation = $this->engine->inverse(new MatrixTranslation(5, -3, 2));
+        $vector = new Vector(-3, 4, 5);
+        $this->assertTrue($this->calc->equal(
+            $vector,
+            $this->engine->multiplyPlainDescriptor($translation, $vector),
+        ));
     }
 }
