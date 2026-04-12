@@ -70,7 +70,7 @@ final class MatrixCalculatorEngine
     /**
      * Well this seems like something that will backfire? WTF is this even...
      */
-    public function multiplyPlainDescriptor(
+    public function multiplyDescriptor(
         Matrix $matrix,
         PlainDescriptorAbstract $descriptor,
     ): PlainDescriptorAbstract {

@@ -8,8 +8,11 @@ use App\Engine\MatrixCalculatorEngine;
 use App\Engine\PlainCalculatorEngine;
 use App\Util\Contract\PlainDescriptorAbstract;
 use App\Util\ValueObject\Matrix;
+use App\Util\ValueObject\MatrixScaling;
+use App\Util\ValueObject\MatrixShear;
 use App\Util\ValueObject\MatrixTranslation;
 use App\Util\ValueObject\Point;
+use App\Util\ValueObject\MatrixRotation;
 use App\Util\ValueObject\Vector;
 use Codeception\Attribute\Depends;
 use Codeception\Attribute\Examples;
@@ -152,7 +155,7 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
         float $expY,
         float $expZ,
     ): void {
-        $newDesc = $this->engine->multiplyPlainDescriptor($matrix, $descriptor);
+        $newDesc = $this->engine->multiplyDescriptor($matrix, $descriptor);
         $this->assertInstanceOf($expected, $newDesc);
         $this->assertEquals($newDesc->x, $expX);
         $this->assertEquals($newDesc->y, $expY);
@@ -497,7 +500,7 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
     {
         $translation = new MatrixTranslation(5, -3, 2);
         $point = new Point(-3, 4, 5);
-        $result = $this->engine->multiplyPlainDescriptor($translation, $point);
+        $result = $this->engine->multiplyDescriptor($translation, $point);
         $this->assertTrue($this->calc->equal(
             new Point(2, 1, 7),
             $result,
@@ -510,7 +513,7 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
         $point = new Point(-3, 4, 5);
         $this->assertTrue($this->calc->equal(
             new Point(-8, 7, 3),
-            $this->engine->multiplyPlainDescriptor($translation, $point),
+            $this->engine->multiplyDescriptor($translation, $point),
         ));
     }
 
@@ -520,7 +523,190 @@ class MatrixCalculatorTest extends \Codeception\Test\Unit
         $vector = new Vector(-3, 4, 5);
         $this->assertTrue($this->calc->equal(
             $vector,
-            $this->engine->multiplyPlainDescriptor($translation, $vector),
+            $this->engine->multiplyDescriptor($translation, $vector),
         ));
     }
+
+    #[Examples(
+        new MatrixScaling(2, 3, 4),
+        new Point(-4, 6, 8),
+        new Point(-8, 18, 32),
+    )]
+    #[Examples(
+        new MatrixScaling(2, 3, 4),
+        new Vector(-4, 6, 8),
+        new Vector(-8, 18, 32),
+    )]
+    #[Examples(
+        new MatrixScaling(-1, 1, 1),
+        new Point(2, 3, 4),
+        new Point(-2, 3, 4),
+    )]
+    #[Examples(
+        new MatrixScaling(2, 3, 4),
+        new Point(-4, 6, 8),
+        new Point(-2, 2, 2),
+        true,
+    )]
+    #[Examples(
+        new MatrixScaling(2, 3, 4),
+        new Vector(-4, 6, 8),
+        new Vector(-2, 2, 2),
+        true,
+    )]
+    public function testScalingWorksProperly(
+        MatrixScaling $scaling,
+        PlainDescriptorAbstract $descriptor,
+        PlainDescriptorAbstract $expected,
+        bool $inverse = false,
+    ): void {
+        if ($inverse) {
+            $scaling = $this->engine->inverse($scaling);
+        }
+        $result = $this->engine->multiplyDescriptor($scaling, $descriptor);
+        $this->assertTrue($this->calc->equal(
+            $expected,
+            $result,
+        ));
+    }
+
+    public const SQRT_TWO = 1.4142135623731;
+
+    #[Examples(
+        new MatrixRotation(1/4, MatrixRotation::BY_X_AXIS),
+        new Point(0, 1, 0),
+        new Point(0, self::SQRT_TWO/2, self::SQRT_TWO/2),
+    )]
+    #[Examples(
+        new MatrixRotation(1/2, MatrixRotation::BY_X_AXIS),
+        new Point(0, 1, 0),
+        new Point(0, 0, 1),
+    )]
+    #[Examples(
+        new MatrixRotation(1/4, MatrixRotation::BY_X_AXIS),
+        new Point(0, 1, 0),
+        new Point(0, self::SQRT_TWO/2, -self::SQRT_TWO/2),
+        true,
+    )]
+    #[Examples(
+        new MatrixRotation(1/4, MatrixRotation::BY_Y_AXIS),
+        new Point(0, 0, 1),
+        new Point(self::SQRT_TWO/2, 0, self::SQRT_TWO/2),
+    )]
+    #[Examples(
+        new MatrixRotation(1/2, MatrixRotation::BY_Y_AXIS),
+        new Point(0, 0, 1),
+        new Point(1, 0, 0),
+    )]
+    #[Examples(
+        new MatrixRotation(1/4, MatrixRotation::BY_Z_AXIS),
+        new Point(0, 1, 0),
+        new Point(-self::SQRT_TWO/2, self::SQRT_TWO/2, 0),
+    )]
+    #[Examples(
+        new MatrixRotation(1/2, MatrixRotation::BY_Z_AXIS),
+        new Point(0, 1, 0),
+        new Point(-1, 0, 0),
+    )]
+    public function testRotationWorksAsExpected(
+        MatrixRotation $rotation,
+        Point          $point,
+        Point          $expected,
+        bool           $inverse = false,
+    ): void {
+        if ($inverse) {
+            $rotation = $this->engine->inverse($rotation);
+        }
+        $result = $this->engine->multiplyDescriptor($rotation, $point);
+        $this->assertTrue($this->calc->equal(
+            $expected,
+            $result,
+        ));
+    }
+
+    #[Examples(
+        new MatrixShear(1),
+        new Point(2, 3, 4),
+        new Point(5, 3, 4),
+    )]
+    #[Examples(
+        new MatrixShear(0, 1),
+        new Point(2, 3, 4),
+        new Point(6, 3, 4),
+    )]
+    #[Examples(
+        new MatrixShear(0, 0, 1),
+        new Point(2, 3, 4),
+        new Point(2, 5, 4),
+    )]
+    #[Examples(
+        new MatrixShear(0, 0, 0, 1),
+        new Point(2, 3, 4),
+        new Point(2, 7, 4),
+    )]
+    #[Examples(
+        new MatrixShear(0, 0, 0, 0, 1),
+        new Point(2, 3, 4),
+        new Point(2, 3, 6),
+    )]
+    #[Examples(
+        new MatrixShear(0, 0, 0, 0, 0, 1),
+        new Point(2, 3, 4),
+        new Point(2, 3, 7),
+    )]
+    public function testShearingWorksAsExpected(
+        MatrixShear $shear,
+        Point $point,
+        Point $expected,
+    ): void {
+        $this->assertTrue($this->calc->equal(
+            $expected,
+            $this->engine->multiplyDescriptor($shear, $point),
+        ));
+    }
+
+    public function testIndividualTransformationWorkInNormalOrder(): void
+    {
+        $point = new Point(1, 0, 1);
+        $rotation = new MatrixRotation(1/2, MatrixRotation::BY_X_AXIS);
+        $scaling = new MatrixScaling(5, 5, 5);
+        $translation = new MatrixTranslation(10, 5, 7);
+
+        $point2 = $this->engine->multiplyDescriptor($rotation, $point);
+        $this->assertTrue($this->calc->equal(
+            new Point(1, -1, 0),
+            $point2,
+        ));
+
+        $point3 = $this->engine->multiplyDescriptor($scaling, $point2);
+        $this->assertTrue($this->calc->equal(
+            new Point(5, -5, 0),
+            $point3,
+        ));
+
+        $point4 = $this->engine->multiplyDescriptor($translation, $point3);
+        $this->assertTrue($this->calc->equal(
+            new Point(15, 0, 7),
+            $point4,
+        ));
+    }
+
+    public function testChainTransformationWorkInReverseOrder(): void
+    {
+        $point = new Point(1, 0, 1);
+        $rotation = new MatrixRotation(1/2, MatrixRotation::BY_X_AXIS);
+        $scaling = new MatrixScaling(5, 5, 5);
+        $translation = new MatrixTranslation(10, 5, 7);
+
+        $result = $this->engine->multiply(
+            $this->engine->multiply($translation, $scaling),
+            $rotation,
+        );
+
+        $this->assertTrue($this->calc->equal(
+            new Point(15, 0, 7),
+            $this->engine->multiplyDescriptor($result, $point),
+        ));
+    }
+
 }
